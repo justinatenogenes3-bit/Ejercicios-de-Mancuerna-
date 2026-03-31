@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "526402706967",
+    "project_id": "repforce-4243a",
+    "storage_bucket": "repforce-4243a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:526402706967:android:3ed6357abf51dd7408c652",
+        "android_client_info": {
+          "package_name": "com.anonymous.repforcedumbbell"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "526402706967-f0n8ifocdumfkbd3pdnoc8sss69aqq4h.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.anonymous.repforcedumbbell",
+            "certificate_hash": "9048f3f055ff6eaee8e9f29d286e3152384c1163"
+          }
+        },
+        {
+          "client_id": "526402706967-2pnv89bhdp2qb5blqd4im2dfrok76t35.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBAMsLRzeAQRb8u6hDlJI1Cv25JWI4B9Uw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "526402706967-2pnv89bhdp2qb5blqd4im2dfrok76t35.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

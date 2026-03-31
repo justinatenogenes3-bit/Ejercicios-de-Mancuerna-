@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { auth } from './firebaseConfig';
 
 // ─── DESIGN TOKENS ────────────────────────────────────────────────────────────
 export const C = {
@@ -170,97 +172,111 @@ const now = new Date();
 const d = (daysAgo: number) => new Date(now.getTime() - daysAgo * 86400000).toISOString();
 
 const INITIAL_SESSIONS: WorkoutSession[] = [
-  { id: 's1', routineId: 'r1', routineName: 'Pecho y Tríceps',   durationMin: 52, kcal: 338, totalSeries: 13, completedAt: d(1) },
+  { id: 's1', routineId: 'r1', routineName: 'Pecho y Tríceps',     durationMin: 52, kcal: 338, totalSeries: 13, completedAt: d(1) },
   { id: 's2', routineId: 'r2', routineName: 'Hipertrofia Piernas', durationMin: 45, kcal: 293, totalSeries: 10, completedAt: d(3) },
-  { id: 's3', routineId: 'r3', routineName: 'Full Body',          durationMin: 60, kcal: 390, totalSeries: 18, completedAt: d(5) },
-  { id: 's4', routineId: 'r1', routineName: 'Pecho y Tríceps',   durationMin: 50, kcal: 325, totalSeries: 13, completedAt: d(7) },
+  { id: 's3', routineId: 'r3', routineName: 'Full Body',           durationMin: 60, kcal: 390, totalSeries: 18, completedAt: d(5) },
+  { id: 's4', routineId: 'r1', routineName: 'Pecho y Tríceps',     durationMin: 50, kcal: 325, totalSeries: 13, completedAt: d(7) },
   { id: 's5', routineId: 'r2', routineName: 'Hipertrofia Piernas', durationMin: 44, kcal: 286, totalSeries: 10, completedAt: d(9) },
 ];
 
 const INITIAL_ACHIEVEMENTS: Achievement[] = [
-  { id: 'a1', emoji: '🏆', name: 'Semana de Hierro',  description: '7 entrenamientos seguidos', unlocked: true },
-  { id: 'a2', emoji: '💪', name: 'Primer Mes',         description: '30 días con RepForce',      unlocked: true },
-  { id: 'a3', emoji: '🌟', name: 'Centurión',          description: '100 sesiones completadas',  unlocked: false, progress: 5, goal: 100 },
-  { id: 'a4', emoji: '🔥', name: 'Racha Imparable',    description: '14 días consecutivos',      unlocked: false, progress: 7, goal: 14 },
+  { id: 'a1', emoji: '🏆', name: 'Semana de Hierro', description: '7 entrenamientos seguidos', unlocked: true },
+  { id: 'a2', emoji: '💪', name: 'Primer Mes',        description: '30 días con RepForce',      unlocked: true },
+  { id: 'a3', emoji: '🌟', name: 'Centurión',         description: '100 sesiones completadas',  unlocked: false, progress: 5,  goal: 100 },
+  { id: 'a4', emoji: '🔥', name: 'Racha Imparable',   description: '14 días consecutivos',      unlocked: false, progress: 7,  goal: 14  },
 ];
 
 export const CALENDAR_DATA: any[] = [
   null, null, null,
-  { d: 1, rest: true },  { d: 2,  done: true },  { d: 3,  done: true },
-  { d: 4, rest: true },  { d: 5,  done: true },  { d: 6,  done: true },
-  { d: 7, done: true },  { d: 8,  rest: true },  { d: 9,  done: true },
-  { d: 10, rest: true }, { d: 11, rest: true },  { d: 12, done: true },
-  { d: 13, done: true }, { d: 14, done: true },  { d: 15, rest: true },
-  { d: 16, done: true }, { d: 17, rest: true },  { d: 18, rest: true },
-  { d: 19, done: true }, { d: 20, done: true },  { d: 21, done: true },
-  { d: 22, rest: true }, { d: 23, done: true },  { d: 24, done: true },
-  { d: 25, done: true }, { d: 26, rest: true },  { d: 27, done: true },
-  { d: 28, done: true }, { d: 29, today: true },
+  { d: 1,  rest: true  }, { d: 2,  done: true  }, { d: 3,  done: true  },
+  { d: 4,  rest: true  }, { d: 5,  done: true  }, { d: 6,  done: true  },
+  { d: 7,  done: true  }, { d: 8,  rest: true  }, { d: 9,  done: true  },
+  { d: 10, rest: true  }, { d: 11, rest: true  }, { d: 12, done: true  },
+  { d: 13, done: true  }, { d: 14, done: true  }, { d: 15, rest: true  },
+  { d: 16, done: true  }, { d: 17, rest: true  }, { d: 18, rest: true  },
+  { d: 19, done: true  }, { d: 20, done: true  }, { d: 21, done: true  },
+  { d: 22, rest: true  }, { d: 23, done: true  }, { d: 24, done: true  },
+  { d: 25, done: true  }, { d: 26, rest: true  }, { d: 27, done: true  },
+  { d: 28, done: true  }, { d: 29, today: true },
 ];
 
 // ─── CONTEXT ──────────────────────────────────────────────────────────────────
 interface AppState {
-  currentUser: User | null;
-  exercises: Exercise[];
-  routines: Routine[];
-  sessions: WorkoutSession[];
-  achievements: Achievement[];
-  login:    (username: string, password: string) => boolean;
-  logout:   () => void;
-  register: (data: Omit<User, 'id'>) => void;
-  updateUser: (updates: Partial<User>) => void;
-  addSession: (s: Omit<WorkoutSession, 'id'>) => void;
+  currentUser:      User | null;
+  authLoading:      boolean;           // ← nuevo: evita parpadeo en el navigator
+  exercises:        Exercise[];
+  routines:         Routine[];
+  sessions:         WorkoutSession[];
+  achievements:     Achievement[];
+  login:            (username: string, password: string) => boolean;
+  logout:           () => void;
+  register:         (data: Omit<User, 'id'>) => void;
+  updateUser:       (updates: Partial<User>) => void;
+  addSession:       (s: Omit<WorkoutSession, 'id'>) => void;
   markExerciseDone: (routineId: string, exerciseIndex: number) => void;
-  resetRoutine: (routineId: string) => void;
+  resetRoutine:     (routineId: string) => void;
   // computed
   totalSessions: number;
-  totalKcal: number;
-  streakDays: number;
-  weekMinutes: number;
+  totalKcal:     number;
+  streakDays:    number;
+  weekMinutes:   number;
 }
 
 const AppContext = createContext<AppState | undefined>(undefined);
 
 export const AppProvider = ({ children }: { children: ReactNode }) => {
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [exercises] = useState<Exercise[]>(EXERCISES_DATA);
-  const [routines,  setRoutines]  = useState<Routine[]>(INITIAL_ROUTINES);
-  const [sessions,  setSessions]  = useState<WorkoutSession[]>(INITIAL_SESSIONS);
-  const [achievements] = useState<Achievement[]>(INITIAL_ACHIEVEMENTS);
+  const [currentUser,  setCurrentUser]  = useState<User | null>(null);
+  const [authLoading,  setAuthLoading]  = useState(true);   // ← espera a Firebase
+  const [exercises]                     = useState<Exercise[]>(EXERCISES_DATA);
+  const [routines,     setRoutines]     = useState<Routine[]>(INITIAL_ROUTINES);
+  const [sessions,     setSessions]     = useState<WorkoutSession[]>(INITIAL_SESSIONS);
+  const [achievements]                  = useState<Achievement[]>(INITIAL_ACHIEVEMENTS);
 
-  // ── Auth ──
-  const login = (username: string, password: string): boolean => {
-    if (!username.trim() || !password.trim()) return false;
-    setCurrentUser({
-      id: '1', name: 'Tovar Sanchez', username,
-      email: `${username}@repforce.app`,
-      weightKg: 75, heightCm: 178,
-      avatarEmoji: '👤', plan: 'pro',
+  // ── 🔥 Escuchar estado de autenticación Firebase ──
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      if (firebaseUser) {
+        setCurrentUser({
+          id:          firebaseUser.uid,
+          name:        firebaseUser.displayName ?? firebaseUser.email?.split('@')[0] ?? 'Usuario',
+          username:    firebaseUser.email?.split('@')[0] ?? '',
+          email:       firebaseUser.email ?? '',
+          avatarEmoji: firebaseUser.photoURL ? '🌐' : '👤',
+          weightKg:    75,
+          heightCm:    178,
+          plan:        'free',
+        });
+      } else {
+        setCurrentUser(null);
+      }
+      setAuthLoading(false);
     });
-    return true;
-  };
 
-  const logout = () => setCurrentUser(null);
+    return unsubscribe; // limpia el listener al desmontar
+  }, []);
 
-  const register = (data: Omit<User, 'id'>) => {
-    setCurrentUser({ ...data, id: Date.now().toString() });
-  };
+  // ── Auth helpers (compatibilidad con pantallas existentes) ──
+  // login/register ya no son necesarios porque las pantallas
+  // llaman directamente a Firebase; se mantienen vacíos para
+  // no romper ningún componente que los importe.
+  const login    = (_u: string, _p: string): boolean => true;
+  const register = (_data: Omit<User, 'id'>): void   => {};
 
-  const updateUser = (updates: Partial<User>) => {
-    setCurrentUser(prev => prev ? { ...prev, ...updates } : prev);
-  };
+  const logout = () => signOut(auth);
+
+  const updateUser = (updates: Partial<User>) =>
+    setCurrentUser(prev => (prev ? { ...prev, ...updates } : prev));
 
   // ── Sessions ──
-  const addSession = (s: Omit<WorkoutSession, 'id'>) => {
+  const addSession = (s: Omit<WorkoutSession, 'id'>) =>
     setSessions(prev => [{ ...s, id: Date.now().toString() }, ...prev]);
-  };
 
   // ── Routine progress ──
   const markExerciseDone = (routineId: string, exerciseIndex: number) => {
     setRoutines(prev => prev.map(r => {
       if (r.id !== routineId) return r;
       const exs = r.exercises.map((e, i) => {
-        if (i === exerciseIndex) return { ...e, done: true, active: false };
+        if (i === exerciseIndex)     return { ...e, done: true,  active: false };
         if (i === exerciseIndex + 1) return { ...e, active: true };
         return e;
       });
@@ -273,9 +289,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       if (r.id !== routineId) return r;
       return {
         ...r,
-        exercises: r.exercises.map((e, i) => ({
-          ...e, done: false, active: i === 0,
-        })),
+        exercises: r.exercises.map((e, i) => ({ ...e, done: false, active: i === 0 })),
       };
     }));
   };
@@ -285,14 +299,15 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const totalKcal     = sessions.reduce((acc, s) => acc + s.kcal, 0);
   const streakDays    = 7;
 
-  const oneWeekAgo = new Date(Date.now() - 7 * 86400000);
+  const oneWeekAgo  = new Date(Date.now() - 7 * 86400000);
   const weekMinutes = sessions
     .filter(s => new Date(s.completedAt) > oneWeekAgo)
     .reduce((acc, s) => acc + s.durationMin, 0);
 
   return (
     <AppContext.Provider value={{
-      currentUser, exercises, routines, sessions, achievements,
+      currentUser, authLoading,
+      exercises, routines, sessions, achievements,
       login, logout, register, updateUser, addSession,
       markExerciseDone, resetRoutine,
       totalSessions, totalKcal, streakDays, weekMinutes,

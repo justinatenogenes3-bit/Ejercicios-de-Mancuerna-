@@ -2,11 +2,12 @@
   "expo": {
     "name": "RepForce",
     "slug": "repforce-dumbbell",
+    "scheme": "repforce-dumbbell",
     "version": "1.0.0",
     "sdkVersion": "54.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "ios": {
       "supportsTablet": false
     },
@@ -14,6 +15,17 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0c0c0f"
+      },
+      "package": "com.anonymous.repforcedumbbell",
+      "googleServicesFile": "./google-services.json"
+    },
+    "plugins": [
+      "expo-web-browser",
+      "@react-native-google-signin/google-signin"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "8e62805b-2667-4571-ad05-fa95181f1ba9"
       }
     }
   }
