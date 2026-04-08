@@ -8,6 +8,8 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": false,
+
+    "icon": "./assets/icon.png",
     "ios": {
       "supportsTablet": false
     },
